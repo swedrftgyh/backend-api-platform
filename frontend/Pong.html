@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>لعبة بونغ — Pong Game — بلاكي</title>
+  <style>
+    body {margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,#000428,#004e92);font-family:system-ui;color:#fff}
+    canvas {background:#111;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.7)}
+    h1 {position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:20px;color:#ffd700}
+  </style>
+</head>
+<body>
+  <h1>لعبة بونغ 💜</h1>
+  <canvas id="game" width="600" height="400"></canvas>
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    let paddleHeight = 80, paddleWidth = 12;
+    let playerY = (canvas.height - paddleHeight) / 2;
+    let aiY = (canvas.height - paddleHeight) / 2;
+
+    let ballSize = 12;
+    let ballX = canvas.width / 2, ballY = canvas.height / 2;
+    let ballSpeedX = 4, ballSpeedY = 3;
+
+    let playerScore = 0, aiScore = 0;
+
+    function draw(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+
+      // الشبكة
+      ctx.strokeStyle = "#555";
+      ctx.setLineDash([10,10]);
+      ctx.beginPath();
+      ctx.moveTo(canvas.width/2,0);
+      ctx.lineTo(canvas.width/2,canvas.height);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // مضارب
+      ctx.fillStyle = "#4dff88";
+      ctx.fillRect(10, playerY, paddleWidth, paddleHeight);
+      ctx.fillStyle = "#ff4d6d";
+      ctx.fillRect(canvas.width - 22, aiY, paddleWidth, paddleHeight);
+
+      // كرة
+      ctx.fillStyle = "#ffd54d";
+      ctx.beginPath();
+      ctx.arc(ballX, ballY, ballSize, 0, Math.PI*2);
+      ctx.fill();
+
+      // النتيجة
+      ctx.fillStyle = "#fff";
+      ctx.font = "20px Arial";
+      ctx.fillText(playerScore, canvas.width/2 - 40, 30);
+      ctx.fillText(aiScore, canvas.width/2 + 30, 30);
+    }
+
+    function update(){
+      ballX += ballSpeedX;
+      ballY += ballSpeedY;
+
+      // ارتداد رأسي
+      if(ballY - ballSize < 0 || ballY + ballSize > canvas.height){
+        ballSpeedY *= -1;
+      }
+
+      // ارتداد مع اللاعب
+      if(ballX - ballSize < 22 && ballY > playerY && ballY < playerY + paddleHeight){
+        ballSpeedX *= -1;
+      }
+
+      // ارتداد مع الذكاء الاصطناعي
+      if(ballX + ballSize > canvas.width - 22 && ballY > aiY && ballY < aiY + paddleHeight){
+        ballSpeedX *= -1;
+      }
+
+      // تسجيل النقاط
+      if(ballX < 0){ aiScore++; resetBall(); }
+      if(ballX > canvas.width){ playerScore++; resetBall(); }
+
+      // ذكاء اصطناعي بسيط
+      let aiCenter = aiY + paddleHeight/2;
+      if(aiCenter < ballY - 20) aiY += 3;
+      else if(aiCenter > ballY + 20) aiY -= 3;
+
+      draw();
+    }
+
+    function resetBall(){
+      ballX = canvas.width / 2;
+      ballY = canvas.height / 2;
+      ballSpeedX *= -1;
+      ballSpeedY = 3 * (Math.random() > 0.5 ? 1 : -1);
+    }
+
+    function gameLoop(){
+      update();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener("keydown", e => {
+      if(e.code === "ArrowUp" && playerY > 0) playerY -= 20;
+      if(e.code === "ArrowDown" && playerY < canvas.height - paddleHeight) playerY += 20;
+    });
+
+    draw();
+    gameLoop();
+  </script>
+</body>
+</html>

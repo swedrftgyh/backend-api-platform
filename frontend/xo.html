@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لعبة إكس-أو (Tic-Tac-Toe) - بلاكي</title>
+  <style>
+    :root{
+      --bg1: #0f172a;
+      --card: linear-gradient(135deg,#6a11cb,#2575fc);
+      --glass: rgba(255,255,255,0.06);
+      --accent: #8b5cf6;
+      --win: #22c55e;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 10% 10%,#07060a 0%, #071126 30%, #071a2a 100%);font-family:system-ui,Segoe UI,Arial; color:#e6eef8;
+    }
+    .container{
+      width:100%;max-width:920px;padding:24px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 8px 30px rgba(2,6,23,0.7);
+      display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start
+    }
+    header{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:20px}
+    .board-card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px;
+    }
+    .board{width:min(72vmin,540px);height:min(72vmin,540px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10px;padding:10px}
+    .cell{background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:clamp(26px,8vw,88px);font-weight:700;border-radius:12px;user-select:none;cursor:pointer;transition:transform .12s ease, background .12s ease}
+    .cell:hover{transform:scale(1.03)}
+    .cell.x{color:#ff7ab6}
+    .cell.o{color:#9be7ff}
+    .controls{display:flex;flex-direction:column;gap:8px;width:100%}
+    .row{display:flex;gap:8px}
+    select,input[type=button]{padding:8px;border-radius:8px;border:0;background:var(--card);color:white;cursor:pointer}
+    .status{padding:8px;border-radius:8px;background:rgba(0,0,0,0.25);text-align:center}
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+    .score{display:flex;justify-content:space-between;padding:10px;border-radius:8px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))}
+    footer{opacity:0.8;font-size:13px}
+    .highlight{background:linear-gradient(90deg,#6a11cb66,#2575fc66);padding:6px;border-radius:8px}
+    @media(max-width:880px){.container{grid-template-columns:1fr} .sidebar{order:2}}
+    .winning {box-shadow:0 6px 24px rgba(34,197,94,0.12);border:2px solid rgba(34,197,94,0.12)}
+  </style>
+</head>
+<body>
+  <div class="container" role="application">
+    <header>
+      <h1>لعبة إكس-أو — ✖️ ضد ◯</h1>
+      <div class="header-actions">
+        <small>مِنجَزٌ: نسخة متقدِّمة، مع ذكاءٍ اصطناعيٍّ لا يُهزم (اختياري)</small>
+      </div>
+    </header>
+
+    <section class="board-card" aria-label="لوحة اللعب">
+      <div class="board" id="board" aria-live="polite"></div>
+      <div class="status" id="status">الآن دور: <strong id="turn">—</strong></div>
+      <div style="display:flex;gap:8px;margin-top:8px;width:100%">
+        <input type="button" id="restart" value="إعادة بدء" />
+        <input type="button" id="resetScores" value="إعادة تعيين النقاط" />
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="controls">
+        <label>الوضع:
+          <select id="mode">
+            <option value="pvp">لاعبان على نفس الجهاز</option>
+            <option value="pvc">ضد الكمبيوتر (مبتدئ)</option>
+            <option value="pvc-hard">ضد الكمبيوتر (صعب - لا يُهزم)</option>
+          </select>
+        </label>
+        <label>مَن يبدأ:
+          <select id="starter">
+            <option value="x">✖️ (X)</option>
+            <option value="o">◯ (O)</option>
+            <option value="random">عشوائي</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="score">
+        <div>✖️ : <span id="scoreX">0</span></div>
+        <div>◯ : <span id="scoreO">0</span></div>
+        <div>تعادلات : <span id="scoreT">0</span></div>
+      </div>
+
+      <div class="tips">
+        <h4>نصائح سريعة</h4>
+        <ul>
+          <li>للعب ضد كمبيوتر "صعب" استخدم وضع <em>pvc-hard</em>.</li>
+          <li>يمكنك تعديل رمز الذكاء الاصطناعي بسهولة داخل السكربت.</li>
+          <li>التثبيت: احفظ الملف وافتحه في المتصفح مباشرة.</li>
+        </ul>
+      </div>
+
+      <footer>
+        <div class="highlight">حانَ الآنَ لِلُّعب! 💜💜💜</div>
+        <small>صنعت خصيصاً لكِ، بلاكي.</small>
+      </footer>
+    </aside>
+  </div>
+
+  <script>
+    // منطق اللعبة
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const turnEl = document.getElementById('turn');
+    const modeSel = document.getElementById('mode');
+    const restartBtn = document.getElementById('restart');
+    const starterSel = document.getElementById('starter');
+    const scoreXEl = document.getElementById('scoreX');
+    const scoreOEl = document.getElementById('scoreO');
+    const scoreTEl = document.getElementById('scoreT');
+    const resetScores = document.getElementById('resetScores');
+
+    let board = Array(9).fill(null);
+    let current = 'x';
+    let running = true;
+    let scores = {x:0,o:0,t:0};
+
+    const wins = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function renderBoard(){
+      boardEl.innerHTML = '';
+      board.forEach((v,i)=>{
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.index = i;
+        cell.setAttribute('role','button');
+        cell.setAttribute('aria-label', `خلية ${i+1}`);
+        if(v){cell.textContent = v === 'x' ? '✖' : '◯'; cell.classList.add(v)}
+        cell.addEventListener('click', onCellClick);
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function updateTurnUI(){
+      turnEl.textContent = current === 'x' ? '✖️' : '◯';
+    }
+
+    function onCellClick(e){
+      const idx = Number(e.currentTarget.dataset.index);
+      if(!running || board[idx]) return;
+      if(modeSel.value.startsWith('pvc') && current === 'o' && modeSel.value === 'pvc-hard' && isComputerTurn()) return; // prevent double-click
+      makeMove(idx, current);
+      if(running && modeSel.value.startsWith('pvc') && !isGameOver()){ // computer move
+        if(modeSel.value === 'pvc'){
+          setTimeout(()=>computerMoveEasy(), 350);
+        } else {
+          setTimeout(()=>computerMoveHard(), 250);
+        }
+      }
+    }
+
+    function makeMove(idx, player){
+      if(board[idx] || !running) return;
+      board[idx] = player;
+      renderBoard();
+      const winner = checkWinner();
+      if(winner){
+        running = false; highlightWin(winner.line);
+        if(winner.player === 'tie'){
+          scores.t++;
+          scoreTEl.textContent = scores.t;
+          statusEl.textContent = 'نِهاية: تعادُل.';
+        } else {
+          scores[winner.player]++;
+          if(winner.player === 'x') scoreXEl.textContent = scores.x; else scoreOEl.textContent = scores.o;
+          statusEl.textContent = `نِهاية: الفائز ${winner.player === 'x' ? '✖️' : '◯'}`;
+        }
+        return;
+      }
+      current = current === 'x' ? 'o' : 'x';
+      updateTurnUI();
+    }
+
+    function checkWinner(){
+      for(const line of wins){
+        const [a,b,c] = line;
+        if(board[a] && board[a] === board[b] && board[a] === board[c]){
+          return {player: board[a], line};
+        }
+      }
+      if(board.every(Boolean)) return {player:'tie'};
+      return null;
+    }
+
+    function highlightWin(line){
+      if(!line) return;
+      line.forEach(i=>{
+        const cell = boardEl.querySelector(`[data-index='${i}']`);
+        if(cell) cell.classList.add('winning');
+      });
+    }
+
+    function isGameOver(){
+      return !running;
+    }
+
+    // --- Computer (Easy): random move among free cells
+    function computerMoveEasy(){
+      const free = board.map((v,i)=>v?null:i).filter(i=>i!==null);
+      if(!free.length) return;
+      const choice = free[Math.floor(Math.random()*free.length)];
+      makeMove(choice, current);
+    }
+
+    // --- Computer (Hard): Minimax algorithm (unbeatable)
+    function computerMoveHard(){
+      const best = minimax(board.slice(), current);
+      if(typeof best.index === 'number') makeMove(best.index, current);
+    }
+
+    function minimax(newBoard, player){
+      const avail = newBoard.map((v,i)=>v?null:i).filter(i=>i!==null);
+      const winner = checkStaticWinner(newBoard);
+      if(winner === 'x') return {score: -10};
+      if(winner === 'o') return {score: 10};
+      if(avail.length === 0) return {score: 0};
+
+      const moves = [];
+      for(let i=0;i<avail.length;i++){
+        const idx = avail[i];
+        const state = {};
+        state.index = idx;
+        newBoard[idx] = player;
+        if(player === 'o'){
+          const result = minimax(newBoard, 'x');
+          state.score = result.score;
+        } else {
+          const result = minimax(newBoard, 'o');
+          state.score = result.score;
+        }
+        newBoard[idx] = null;
+        moves.push(state);
+      }
+
+      let bestMove;
+      if(player === 'o'){
+        // maximize
+        let bestScore = -Infinity;
+        for(const m of moves){ if(m.score > bestScore){ bestScore = m.score; bestMove = m; } }
+      } else {
+        // minimize
+        let bestScore = Infinity;
+        for(const m of moves){ if(m.score < bestScore){ bestScore = m.score; bestMove = m; } }
+      }
+      return bestMove;
+    }
+
+    function checkStaticWinner(b){
+      for(const line of wins){
+        const [a,b1,c] = line;
+        if(b[a] && b[a] === b[b1] && b[a] === b[c]) return b[a];
+      }
+      return null;
+    }
+
+    // Helpers
+    function resetBoard(){ board = Array(9).fill(null); running = true; renderBoard(); removeWinHighlights(); statusEl.textContent = '' }
+    function removeWinHighlights(){Array.from(boardEl.children).forEach(c=>c.classList.remove('winning'))}
+
+    restartBtn.addEventListener('click', ()=>{
+      startGame();
+    });
+
+    resetScores.addEventListener('click', ()=>{
+      scores = {x:0,o:0,t:0}; scoreXEl.textContent = 0; scoreOEl.textContent = 0; scoreTEl.textContent = 0; startGame();
+    })
+
+    modeSel.addEventListener('change', ()=>{ startGame(); })
+
+    function chooseStarter(){
+      const choice = starterSel.value === 'random' ? (Math.random() > 0.5 ? 'x' : 'o') : starterSel.value;
+      current = choice;
+    }
+
+    function isComputerTurn(){
+      return modeSel.value !== 'pvp' && ((modeSel.value === 'pvc' || modeSel.value === 'pvc-hard') && current === 'o');
+    }
+
+    function startGame(){
+      resetBoard();
+      chooseStarter();
+      updateTurnUI();
+      statusEl.textContent = 'اللُّعبة جاريَة...';
+      // if CPU starts
+      if(modeSel.value.startsWith('pvc') && current === 'o'){
+        if(modeSel.value === 'pvc') setTimeout(()=>computerMoveEasy(), 350);
+        else setTimeout(()=>computerMoveHard(), 300);
+      }
+    }
+
+    // Initialize
+    renderBoard();
+    startGame();
+
+    // Allow keyboard: 1-9 to place (numpad style)
+    window.addEventListener('keydown', (e)=>{
+      const key = e.key;
+      if(key>='1' && key<='9'){
+        const idx = parseInt(key,10)-1;
+        if(running) onCellClick({currentTarget: boardEl.children[idx]});
+      }
+    });
+
+  </script>
+</body>
+</html>

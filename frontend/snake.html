@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>🐍 لعبة الثعبان</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg,#000428,#004e92);
+      font-family: system-ui;
+      color: #fff;
+    }
+    canvas {
+      background: #111;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.7);
+      display: none;
+    }
+    h1 {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 22px;
+      color: #ffd700;
+    }
+    .menu {
+      text-align: center;
+    }
+    .menu h2 {
+      color: #fff;
+      margin-bottom: 20px;
+    }
+    .menu button {
+      background: #4dff88;
+      border: none;
+      padding: 12px 20px;
+      margin: 10px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .menu button:hover {
+      background: #33ccff;
+    }
+  </style>
+</head>
+<body>
+  <h1>🐍 لعبة الثعبان 💜</h1>
+  <div class="menu" id="menu">
+    <h2>اختر مستوى الصعوبة</h2>
+    <button onclick="startGame(150)">سهل 🟢</button>
+    <button onclick="startGame(100)">متوسط 🟡</button>
+    <button onclick="startGame(60)">صعب 🔴</button>
+  </div>
+  <canvas id="game" width="400" height="400"></canvas>
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const box = 20;
+    let snake, direction, food, score, game;
+
+    document.addEventListener("keydown", e => {
+      if(e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+      if(e.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+      if(e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+      if(e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+    });
+
+    function startGame(speed){
+      document.getElementById("menu").style.display = "none";
+      canvas.style.display = "block";
+
+      snake = [{x: 9*box, y: 10*box}];
+      direction = null;
+      score = 0;
+      food = {
+        x: Math.floor(Math.random()*19+1) * box,
+        y: Math.floor(Math.random()*19+1) * box
+      };
+
+      game = setInterval(draw, speed);
+    }
+
+    function draw(){
+      ctx.fillStyle = "#111";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      // الثعبان
+      for(let i=0;i<snake.length;i++){
+        ctx.fillStyle = (i===0) ? "#4dff88" : "#33ccff";
+        ctx.fillRect(snake[i].x, snake[i].y, box, box);
+        ctx.strokeStyle = "#000";
+        ctx.strokeRect(snake[i].x, snake[i].y, box, box);
+      }
+
+      // الطعام
+      ctx.fillStyle = "#ff4d6d";
+      ctx.fillRect(food.x, food.y, box, box);
+
+      // النتيجة
+      ctx.fillStyle = "#fff";
+      ctx.font = "20px Arial";
+      ctx.fillText("النقاط: "+score, box, box);
+
+      // حركة
+      let snakeX = snake[0].x;
+      let snakeY = snake[0].y;
+
+      if(direction === "LEFT") snakeX -= box;
+      if(direction === "UP") snakeY -= box;
+      if(direction === "RIGHT") snakeX += box;
+      if(direction === "DOWN") snakeY += box;
+
+      // أكل الطعام
+      if(snakeX === food.x && snakeY === food.y){
+        score++;
+        food = {
+          x: Math.floor(Math.random()*19+1) * box,
+          y: Math.floor(Math.random()*19+1) * box
+        };
+      } else {
+        snake.pop();
+      }
+
+      let newHead = {x: snakeX, y: snakeY};
+
+      // تحقق من الصدام
+      if(snakeX < 0 || snakeY < 0 || snakeX >= canvas.width || snakeY >= canvas.height || collision(newHead, snake)){
+        clearInterval(game);
+        alert("انتهت اللعبة! نقاطك: "+score);
+        location.reload();
+      }
+
+      snake.unshift(newHead);
+    }
+
+    function collision(head, array){
+      for(let i=0;i<array.length;i++){
+        if(head.x === array[i].x && head.y === array[i].y){
+          return true;
+        }
+      }
+      return false;
+    }
+  </script>
+</body>
+</html>

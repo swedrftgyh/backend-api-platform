@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Flappy Bird — بلاكي</title>
+  <style>
+    :root{--bg1:#87ceeb;--accent:#caa3ff}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Arial}
+    body{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#0b1228,#071428);color:#fff}
+    .app{width:100%;max-width:420px;padding:12px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    h1{font-size:18px;margin:0;color:var(--accent)}
+    .controls{display:flex;gap:8px}
+    button,select{padding:8px;border-radius:8px;border:0;background:#2b2f44;color:#fff;font-weight:600}
+    #gameWrap{position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,var(--bg1),#4aa3ff)}
+    canvas{display:block;width:100%;height:auto;background:transparent}
+    .uiTop{position:absolute;left:8px;top:8px;display:flex;gap:8px;align-items:center}
+    .panel{background:rgba(255,255,255,0.06);padding:6px 8px;border-radius:8px}
+    .bigScore{position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:22px;font-weight:700}
+    .mobileBtns{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px}
+    .mBtn{width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:20px}
+    .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .menu{pointer-events:auto;background:rgba(2,6,23,0.7);padding:12px;border-radius:12px;color:#eaf0ff;text-align:center}
+    .skins{display:flex;gap:6px;justify-content:center;margin-top:8px}
+    .skin{width:44px;height:32px;border-radius:6px;border:2px solid transparent;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .skin.selected{border-color:var(--accent)}
+    footer{margin-top:10px;text-align:center;color:#9fb0d6;font-size:13px}
+    @media(min-width:880px){.app{max-width:560px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Flappy Bird — بلاكي</h1>
+      <div class="controls">
+        <select id="bgTheme">
+          <option value="day">صباحي</option>
+          <option value="sunset">غروب</option>
+          <option value="night">ليلي</option>
+        </select>
+        <button id="mute">كتم</button>
+      </div>
+    </header>
+
+    <div id="gameWrap">
+      <canvas id="game" width="320" height="480" aria-label="لعبة فلابي بيرد"></canvas>
+
+      <div class="uiTop">
+        <div class="panel">النتيجة: <span id="score">0</span></div>
+        <div class="panel">الأعلى: <span id="best">0</span></div>
+      </div>
+
+      <div class="bigScore" id="bigScore" style="display:none">0</div>
+
+      <div class="mobileBtns">
+        <div class="mBtn" id="leftBtn">◀</div>
+        <div class="mBtn" id="flapBtn">⬆</div>
+        <div class="mBtn" id="rightBtn">▶</div>
+      </div>
+
+      <div class="overlay">
+        <div class="menu" id="menu">
+          <div><strong>اضغطي لبدء اللعب</strong></div>
+          <div style="margin-top:8px">اختر شخصية:</div>
+          <div class="skins" id="skins"></div>
+          <div style="margin-top:10px">اختر الخلفية: <span id="themeLabel">صباحي</span></div>
+          <div style="margin-top:8px"><button id="startBtn">ابدأ</button></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>مصممة خصيصًا لكِ — بلاكي 💜</footer>
+  </div>
+
+  <script>
+    // ---------- إعدادات عامة ----------
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const bigScore = document.getElementById('bigScore');
+    const menu = document.getElementById('menu');
+    const skinsEl = document.getElementById('skins');
+    const startBtn = document.getElementById('startBtn');
+    const bgThemeSel = document.getElementById('bgTheme');
+    const themeLabel = document.getElementById('themeLabel');
+    const muteBtn = document.getElementById('mute');
+
+    // responsive sizing
+    function resizeCanvas(){
+      const wrapW = Math.min(window.innerWidth - 24, 420);
+      canvas.style.width = wrapW + 'px';
+    }
+    window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+    // ---------- صوتيات بسيطة بالـ WebAudio ----------
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audio = new AudioCtx();
+    let muted = false;
+    function playTone(freq, time=0.08){ if(muted) return; const o = audio.createOscillator(); const g = audio.createGain(); o.type='sine'; o.frequency.value = freq; g.gain.value = 0.12; o.connect(g); g.connect(audio.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime+time); setTimeout(()=>o.stop(), time*1000+50); }
+
+    muteBtn.addEventListener('click', ()=>{ muted = !muted; muteBtn.textContent = muted? 'مُكتوم' : 'كتم'; });
+
+    // ---------- شخصيات (Sprites بسيطة) ----------
+    const skins = [
+      {name:'أحمر', color:'#ff6b6b'},
+      {name:'أزرق', color:'#4da6ff'},
+      {name:'بنفسجي', color:'#caa3ff'},
+      {name:'أخضر', color:'#4dff88'}
+    ];
+    let selectedSkin = 0;
+    function renderSkins(){
+      skinsEl.innerHTML='';
+      skins.forEach((s,i)=>{
+        const d = document.createElement('div'); d.className='skin'; d.title = s.name; d.style.background = s.color; d.addEventListener('click', ()=>{ selectedSkin = i; updateSkinUI(); });
+        if(i===selectedSkin) d.classList.add('selected');
+        skinsEl.appendChild(d);
+      });
+    }
+    function updateSkinUI(){ Array.from(skinsEl.children).forEach((el,idx)=>el.classList.toggle('selected', idx===selectedSkin)); }
+    renderSkins(); updateSkinUI();
+
+    // ---------- لعبة فلابي ----------
+    const W = canvas.width; const H = canvas.height;
+    let bird = {x:60,y:H/2,vy:0,rot:0};
+    let pipes = [];
+    let gravity = 0.5; let flapPower = -8; let speed = 2.2;
+    let frame = 0; let score = 0; let best = Number(localStorage.getItem('flappy_best')||0);
+    bestEl.textContent = best;
+    let running = false; let gameOver = false;
+
+    function resetGame(){ bird = {x:60,y:H/2,vy:0,rot:0}; pipes = []; frame=0; score=0; scoreEl.textContent = 0; bigScore.style.display='none'; gameOver=false; }
+
+    function addPipe(){ const gap = 110; const min = 40; const max = H - 40 - gap; const top = Math.floor(min + Math.random()*(max-min)); pipes.push({x: W+20, top, passed:false}); }
+
+    function update(){
+      frame++;
+      if(!running) { draw(); requestAnimationFrame(update); return; }
+      // physics
+      bird.vy += gravity; bird.y += bird.vy; bird.rot = Math.max(Math.min(bird.vy / 12, 0.8), -0.8);
+      // pipes movement
+      for(const p of pipes){ p.x -= speed; if(!p.passed && p.x + 40 < bird.x){ p.passed = true; score++; scoreEl.textContent = score; playTone(900,0.06); } }
+      // remove offscreen
+      if(pipes.length && pipes[0].x < -60) pipes.shift();
+      // spawn
+      if(frame % 120 === 0) addPipe();
+      // collisions
+      if(bird.y > H-10 || bird.y < -20) endGame();
+      for(const p of pipes){ if(bird.x + 12 > p.x && bird.x - 12 < p.x + 48){ if(bird.y - 12 < p.top || bird.y + 12 > p.top + 110){ endGame(); } } }
+      draw(); requestAnimationFrame(update);
+    }
+
+    function endGame(){ if(gameOver) return; gameOver=true; running=false; bigScore.textContent = score; bigScore.style.display='block'; if(score>best){ best=score; localStorage.setItem('flappy_best',best); bestEl.textContent = best; playTone(1200,0.18); } playTone(220,0.12); }
+
+    function flap(){ if(!running){ running = true; menu.style.display='none'; } bird.vy = flapPower; playTone(800,0.06); }
+
+    // draw
+    function draw(){
+      // background themes
+      const theme = bgThemeSel.value;
+      if(theme==='day'){ ctx.fillStyle = '#87ceeb'; }
+      else if(theme==='sunset'){ ctx.fillStyle = '#ffb86b'; }
+      else { ctx.fillStyle = '#0b1228'; }
+      ctx.fillRect(0,0,W,H);
+      // clouds or sun
+      if(theme==='day' || theme==='sunset'){ ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.ellipse(W-60,40,36,18,0,0,Math.PI*2); ctx.fill(); }
+      // pipes
+      for(const p of pipes){ ctx.fillStyle = '#2e8b57'; ctx.fillRect(p.x,0,48,p.top); ctx.fillRect(p.x,p.top+110,48,H-(p.top+110)); ctx.fillStyle='#1f6b42'; ctx.fillRect(p.x, p.top-6, 48,6); ctx.fillRect(p.x, p.top+110,48,6); }
+      // bird (simple circle + wing)
+      const s = skins[selectedSkin];
+      ctx.save(); ctx.translate(bird.x,bird.y); ctx.rotate(bird.rot);
+      ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(0,0,12,0,Math.PI*2); ctx.fill();
+      // eye
+      ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(6,-2,3,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+
+    // ---------- تحكمات اللمس والكيبورد ----------
+    window.addEventListener('keydown', e=>{ if(e.code==='Space' || e.code==='ArrowUp') flap(); if(e.code==='KeyR') startNew(); });
+    canvas.addEventListener('click', ()=> flap());
+    // mobile buttons
+    document.getElementById('flapBtn').addEventListener('touchstart', e=>{ e.preventDefault(); flap(); });
+    document.getElementById('flapBtn').addEventListener('mousedown', ()=> flap());
+    // left/right (optional small shift)
+    document.getElementById('leftBtn').addEventListener('click', ()=> bird.x = Math.max(20, bird.x - 12));
+    document.getElementById('rightBtn').addEventListener('click', ()=> bird.x = Math.min(W-20, bird.x + 12));
+
+    // start controls
+    startBtn.addEventListener('click', ()=>{ startNew(); });
+    function startNew(){ resetGame(); running = true; menu.style.display='none'; }
+
+    // theme select
+    bgThemeSel.addEventListener('change', ()=>{ themeLabel.textContent = bgThemeSel.selectedOptions[0].text; draw(); });
+
+    // skins selection UI works via renderSkins above
+
+    // initialize
+    resetGame(); draw(); update();
+
+    // expose quick functions if needed
+    window.playTone = playTone;
+  </script>
+</body>
+</html>

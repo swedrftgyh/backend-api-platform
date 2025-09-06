@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>منصتي</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      margin: 0;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 30px;
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+      width: 320px;
+      text-align: center;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: none;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      background: #6a11cb;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+      margin-top: 10px;
+    }
+    button:hover {
+      background: #2575fc;
+    }
+    a {
+      color: #fff;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="authCard">
+    <h2>تسجيل الدخول</h2>
+    <input type="email" id="email" placeholder="البريد الإلكتروني">
+    <input type="password" id="password" placeholder="كلمة المرور">
+    <button onclick="login()">دخول</button>
+    <button onclick="guestLogin()">الدخول كضيف</button>
+    <p>لا تملك حساب؟ <a onclick="showRegister()">سجل الآن</a></p>
+  </div>
+
+  <script>
+    function login() {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+
+      fetch("http://localhost:5000/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.token) {
+          localStorage.setItem("token", data.token);
+          window.location.href = "games.html"; // بعد الدخول → يروح للألعاب
+        } else {
+          alert("❌ فشل تسجيل الدخول");
+        }
+      })
+      .catch(err => alert("خطأ: " + err));
+    }
+
+    function showRegister() {
+      document.getElementById("authCard").innerHTML = `
+        <h2>إنشاء حساب</h2>
+        <input type="text" id="username" placeholder="اسم المستخدم">
+        <input type="email" id="email" placeholder="البريد الإلكتروني">
+        <input type="password" id="password" placeholder="كلمة المرور">
+        <button onclick="register()">تسجيل</button>
+        <button onclick="guestLogin()">الدخول كضيف</button>
+        <p>لديك حساب؟ <a onclick="location.reload()">سجّل الدخول</a></p>
+      `;
+    }
+
+    function register() {
+      const username = document.getElementById("username").value;
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+
+      fetch("http://localhost:5000/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, email, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        alert("✅ تم إنشاء الحساب، يمكنك تسجيل الدخول الآن");
+        location.reload();
+      })
+      .catch(err => alert("خطأ: " + err));
+    }
+
+    function guestLogin() {
+      // الدخول كضيف → مباشرة للألعاب
+      window.location.href = "games.html";
+    }
+  </script>
+</body>
+</html>
